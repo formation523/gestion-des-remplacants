@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion des Remplaçants - Direction Usine</title>
+<style>
+  :root{
+    --bg:#f3f4f1;
+    --card:#ffffff;
+    --ink:#1f2430;
+    --ink-soft:#5b6270;
+    --line:#e2e4e0;
+    --header:#20242c;
+    --accent:#e8871e;
+    --accent-dark:#b8630f;
+    --ok:#1f8a5f;
+    --danger:#c0392b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',Arial,Helvetica,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  header{
+    background:var(--header);
+    color:#fff;
+    padding:22px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    border-bottom:4px solid var(--accent);
+  }
+  header h1{
+    margin:0;
+    font-size:1.4rem;
+    letter-spacing:.3px;
+  }
+  header .subtitle{
+    color:#c7ccd6;
+    font-size:.85rem;
+    margin-top:4px;
+  }
+  main{
+    max-width:1180px;
+    margin:0 auto;
+    padding:24px 20px 60px;
+  }
+  .zone-summary{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:10px;
+    margin-bottom:24px;
+  }
+  .zone-chip{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:5px solid var(--zc,#999);
+    border-radius:8px;
+    padding:12px 14px;
+    cursor:pointer;
+    transition:transform .1s ease, box-shadow .15s ease;
+  }
+  .zone-chip:hover{box-shadow:0 2px 8px rgba(0,0,0,.08);}
+  .zone-chip.active{outline:2px solid var(--zc,#999); outline-offset:-2px;}
+  .zone-chip .zname{font-weight:600; font-size:.92rem;}
+  .zone-chip .zcount{font-size:1.5rem; font-weight:700; color:var(--zc,#333); margin-top:2px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px 22px;
+    margin-bottom:22px;
+  }
+  .card h2{
+    margin:0 0 16px;
+    font-size:1.05rem;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .form-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:14px;
+    align-items:end;
+  }
+  label{
+    display:block;
+    font-size:.78rem;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+    text-transform:uppercase;
+    letter-spacing:.4px;
+  }
+  input, select{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid #d3d5d0;
+    border-radius:6px;
+    font-size:.9rem;
+    background:#fbfbfa;
+    color:var(--ink);
+  }
+  input:focus, select:focus{
+    outline:none;
+    border-color:var(--accent);
+    background:#fff;
+  }
+  button{
+    cursor:pointer;
+    border:none;
+    border-radius:6px;
+    font-weight:600;
+    font-size:.9rem;
+    padding:10px 18px;
+  }
+  .btn-primary{
+    background:var(--accent);
+    color:#fff;
+  }
+  .btn-primary:hover{background:var(--accent-dark);}
+  .btn-secondary{
+    background:#eceeec;
+    color:var(--ink);
+  }
+  .btn-secondary:hover{background:#dfe1de;}
+  .btn-danger{
+    background:transparent;
+    color:var(--danger);
+    padding:6px 10px;
+    font-size:.8rem;
+  }
+  .btn-danger:hover{background:#fbeceb;}
+  .btn-edit{
+    background:transparent;
+    color:var(--ink-soft);
+    padding:6px 10px;
+    font-size:.8rem;
+  }
+  .btn-edit:hover{background:#eef0ee;}
+
+  .toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .search-box{max-width:280px;}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:.88rem;
+  }
+  thead th{
+    text-align:left;
+    padding:10px 12px;
+    background:#f7f7f5;
+    border-bottom:2px solid var(--line);
+    font-size:.75rem;
+    text-transform:uppercase;
+    letter-spacing:.4px;
+    color:var(--ink-soft);
+  }
+  tbody td{
+    padding:11px 12px;
+    border-bottom:1px solid var(--line);
+    vertical-align:middle;
+  }
+  tbody tr:hover{background:#fafaf8;}
+  .zone-tag{
+    display:inline-block;
+    padding:3px 10px;
+    border-radius:20px;
+    font-size:.76rem;
+    font-weight:600;
+    color:#fff;
+    background:var(--zc,#999);
+  }
+  .empty-state{
+    text-align:center;
+    padding:40px 20px;
+    color:var(--ink-soft);
+  }
+  .actions-cell{white-space:nowrap;}
+
+  .modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(20,22,26,.55);
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:#fff;
+    border-radius:10px;
+    padding:24px 26px;
+    width:100%;
+    max-width:440px;
+  }
+  .modal h3{margin:0 0 16px;}
+  .modal .form-grid{grid-template-columns:1fr; margin-bottom:16px;}
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px;}
+
+  footer{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:.78rem;
+    padding:20px;
+  }
+
+  @media (max-width:640px){
+    header{padding:16px 18px;}
+    main{padding:16px 12px 40px;}
+    table{font-size:.8rem;}
+    thead th:nth-child(4), tbody td:nth-child(4){display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Gestion des Remplaçants</h1>
+    <div class="subtitle">Direction Usine — suivi des remplaçants formés par zone</div>
+  </div>
+</header>
+
+<main>
+
+  <div class="zone-summary" id="zoneSummary"></div>
+
+  <div class="card">
+    <h2>Ajouter un remplaçant</h2>
+    <div class="form-grid">
+      <div>
+        <label for="inputNom">Nom du remplaçant</label>
+        <input type="text" id="inputNom" placeholder="Nom et prénom">
+      </div>
+      <div>
+        <label for="inputZone">Zone</label>
+        <select id="inputZone"></select>
+      </div>
+      <div>
+        <label for="inputPoste">Poste / Fonction</label>
+        <input type="text" id="inputPoste" placeholder="Ex: Opérateur">
+      </div>
+      <div>
+        <label for="inputFormateur">Formateur (optionnel)</label>
+        <input type="text" id="inputFormateur" placeholder="Nom du formateur">
+      </div>
+      <div>
+        <button class="btn-primary" id="btnAdd" style="width:100%;">Ajouter</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h2 style="margin:0;">Liste des remplaçants</h2>
+      <input type="text" class="search-box" id="searchBox" placeholder="Rechercher un nom...">
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Zone</th>
+            <th>Remplaçant</th>
+            <th>Poste</th>
+            <th>Formateur</th>
+            <th>Date d'ajout</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        Aucun remplaçant enregistré pour le moment.
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>Données enregistrées localement dans ce navigateur.</footer>
+
+<div class="modal-overlay" id="editOverlay">
+  <div class="modal">
+    <h3>Modifier le remplaçant</h3>
+    <div class="form-grid">
+      <div>
+        <label for="editNom">Nom du remplaçant</label>
+        <input type="text" id="editNom">
+      </div>
+      <div>
+        <label for="editZone">Zone</label>
+        <select id="editZone"></select>
+      </div>
+      <div>
+        <label for="editPoste">Poste / Fonction</label>
+        <input type="text" id="editPoste">
+      </div>
+      <div>
+        <label for="editFormateur">Formateur</label>
+        <input type="text" id="editFormateur">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="btnCancelEdit">Annuler</button>
+      <button class="btn-primary" id="btnSaveEdit">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ZONES = [
+    { name: "Préparation", color: "#2563eb" },
+    { name: "Monobloc",    color: "#7c3aed" },
+    { name: "Séchoir",     color: "#dc2626" },
+    { name: "Empileuse",   color: "#0d9488" },
+    { name: "Four",        color: "#ea580c" },
+    { name: "Dépilleuse",  color: "#4f46e5" },
+    { name: "Emballage",   color: "#16a34a" },
+  ];
+
+  const STORAGE_KEY = "remplacants_usine_v1";
+  let remplacants = [];
+  let activeZoneFilter = "Toutes";
+  let editingId = null;
+
+  function loadData(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      remplacants = raw ? JSON.parse(raw) : [];
+    }catch(e){
+      remplacants = [];
+    }
+  }
+  function saveData(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(remplacants));
+  }
+
+  function zoneColor(zoneName){
+    const z = ZONES.find(z => z.name === zoneName);
+    return z ? z.color : "#888";
+  }
+
+  function fillZoneSelect(selectEl){
+    selectEl.innerHTML = "";
+    ZONES.forEach(z=>{
+      const opt = document.createElement("option");
+      opt.value = z.name;
+      opt.textContent = z.name;
+      selectEl.appendChild(opt);
+    });
+  }
+
+  function renderZoneSummary(){
+    const container = document.getElementById("zoneSummary");
+    container.innerHTML = "";
+
+    const allChip = document.createElement("div");
+    allChip.className = "zone-chip" + (activeZoneFilter === "Toutes" ? " active" : "");
+    allChip.style.setProperty("--zc", "#374151");
+    allChip.innerHTML = `<div class="zname">Toutes les zones</div><div class="zcount">${remplacants.length}</div>`;
+    allChip.onclick = () => { activeZoneFilter = "Toutes"; renderAll(); };
+    container.appendChild(allChip);
+
+    ZONES.forEach(z=>{
+      const count = remplacants.filter(r => r.zone === z.name).length;
+      const chip = document.createElement("div");
+      chip.className = "zone-chip" + (activeZoneFilter === z.name ? " active" : "");
+      chip.style.setProperty("--zc", z.color);
+      chip.innerHTML = `<div class="zname">${z.name}</div><div class="zcount">${count}</div>`;
+      chip.onclick = () => { activeZoneFilter = z.name; renderAll(); };
+      container.appendChild(chip);
+    });
+  }
+
+  function renderTable(){
+    const tbody = document.getElementById("tableBody");
+    const emptyState = document.getElementById("emptyState");
+    const searchTerm = document.getElementById("searchBox").value.trim().toLowerCase();
+
+    let list = remplacants.slice();
+    if(activeZoneFilter !== "Toutes"){
+      list = list.filter(r => r.zone === activeZoneFilter);
+    }
+    if(searchTerm){
+      list = list.filter(r => r.nom.toLowerCase().includes(searchTerm));
+    }
+    list.sort((a,b) => a.zone.localeCompare(b.zone) || a.nom.localeCompare(b.nom));
+
+    tbody.innerHTML = "";
+    if(list.length === 0){
+      emptyState.style.display = "block";
+      return;
+    }
+    emptyState.style.display = "none";
+
+    list.forEach(r=>{
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><span class="zone-tag" style="--zc:${zoneColor(r.zone)}">${r.zone}</span></td>
+        <td>${escapeHtml(r.nom)}</td>
+        <td>${escapeHtml(r.poste || "-")}</td>
+        <td>${escapeHtml(r.formateur || "-")}</td>
+        <td>${r.date}</td>
+        <td class="actions-cell">
+          <button class="btn-edit" data-id="${r.id}" data-action="edit">Modifier</button>
+          <button class="btn-danger" data-id="${r.id}" data-action="delete">Supprimer</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function renderAll(){
+    renderZoneSummary();
+    renderTable();
+  }
+
+  function addRemplacant(){
+    const nom = document.getElementById("inputNom").value.trim();
+    const zone = document.getElementById("inputZone").value;
+    const poste = document.getElementById("inputPoste").value.trim();
+    const formateur = document.getElementById("inputFormateur").value.trim();
+
+    if(!nom){
+      alert("Merci de saisir le nom du remplaçant.");
+      return;
+    }
+
+    remplacants.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      nom, zone, poste, formateur,
+      date: new Date().toLocaleDateString("fr-FR")
+    });
+
+    saveData();
+    document.getElementById("inputNom").value = "";
+    document.getElementById("inputPoste").value = "";
+    document.getElementById("inputFormateur").value = "";
+    document.getElementById("inputNom").focus();
+    renderAll();
+  }
+
+  function deleteRemplacant(id){
+    const person = remplacants.find(r => r.id === id);
+    if(!person) return;
+    if(confirm(`Supprimer ${person.nom} (${person.zone}) ?`)){
+      remplacants = remplacants.filter(r => r.id !== id);
+      saveData();
+      renderAll();
+    }
+  }
+
+  function openEdit(id){
+    const person = remplacants.find(r => r.id === id);
+    if(!person) return;
+    editingId = id;
+    document.getElementById("editNom").value = person.nom;
+    document.getElementById("editZone").value = person.zone;
+    document.getElementById("editPoste").value = person.poste || "";
+    document.getElementById("editFormateur").value = person.formateur || "";
+    document.getElementById("editOverlay").classList.add("open");
+  }
+
+  function closeEdit(){
+    editingId = null;
+    document.getElementById("editOverlay").classList.remove("open");
+  }
+
+  function saveEdit(){
+    const person = remplacants.find(r => r.id === editingId);
+    if(!person) return;
+    const nom = document.getElementById("editNom").value.trim();
+    if(!nom){
+      alert("Le nom ne peut pas être vide.");
+      return;
+    }
+    person.nom = nom;
+    person.zone = document.getElementById("editZone").value;
+    person.poste = document.getElementById("editPoste").value.trim();
+    person.formateur = document.getElementById("editFormateur").value.trim();
+    saveData();
+    closeEdit();
+    renderAll();
+  }
+
+  document.getElementById("tableBody").addEventListener("click", (e)=>{
+    const btn = e.target.closest("button");
+    if(!btn) return;
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    if(action === "delete") deleteRemplacant(id);
+    if(action === "edit") openEdit(id);
+  });
+
+  document.getElementById("btnAdd").addEventListener("click", addRemplacant);
+  document.getElementById("inputNom").addEventListener("keydown", e=>{ if(e.key==="Enter") addRemplacant(); });
+  document.getElementById("searchBox").addEventListener("input", renderTable);
+  document.getElementById("btnCancelEdit").addEventListener("click", closeEdit);
+  document.getElementById("btnSaveEdit").addEventListener("click", saveEdit);
+  document.getElementById("editOverlay").addEventListener("click", (e)=>{
+    if(e.target.id === "editOverlay") closeEdit();
+  });
+
+  fillZoneSelect(document.getElementById("inputZone"));
+  fillZoneSelect(document.getElementById("editZone"));
+  loadData();
+  renderAll();
+</script>
+
+</body>
+</html>
