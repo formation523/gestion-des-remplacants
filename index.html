@@ -216,6 +216,9 @@
   .modal .form-grid{grid-template-columns:1fr; margin-bottom:16px;}
   .modal-actions{display:flex; justify-content:flex-end; gap:10px;}
 
+  body.logged-in .staff-only{ display:revert; }
+  body:not(.logged-in) .staff-only{ display:none !important; }
+
   footer{
     text-align:center;
     color:var(--ink-soft);
@@ -238,13 +241,21 @@
     <h1>Gestion des Remplaçants</h1>
     <div class="subtitle">Direction Usine — suivi des remplaçants formés par zone</div>
   </div>
+  <div>
+    <button class="btn-secondary" id="btnLogin">Connexion équipe</button>
+    <button class="btn-secondary" id="btnLogout" style="display:none;">Déconnexion (<span id="loggedInLabel"></span>)</button>
+  </div>
 </header>
 
 <main>
 
   <div class="zone-summary" id="zoneSummary"></div>
 
-  <div class="card">
+  <div class="card" id="readOnlyNotice" style="display:none; padding:14px 20px; color:var(--ink-soft); font-size:.85rem;">
+    Mode consultation — connectez-vous en tant qu'équipe pour ajouter, modifier ou supprimer un remplaçant.
+  </div>
+
+  <div class="card staff-only" id="addCard" style="display:none;">
     <h2>Ajouter un remplaçant</h2>
     <div class="form-grid">
       <div>
@@ -296,7 +307,7 @@
 
 </main>
 
-<footer>Données enregistrées localement dans ce navigateur.</footer>
+<footer id="connectionStatus">Connexion à la base de données...</footer>
 
 <div class="modal-overlay" id="editOverlay">
   <div class="modal">
@@ -326,7 +337,48 @@
   </div>
 </div>
 
-<script>
+<div class="modal-overlay" id="loginOverlay">
+  <div class="modal">
+    <h3>Connexion équipe</h3>
+    <div class="form-grid">
+      <div>
+        <label for="loginPassword">Mot de passe équipe</label>
+        <input type="password" id="loginPassword" placeholder="Mot de passe">
+      </div>
+    </div>
+    <div id="loginError" style="color:var(--danger); font-size:.82rem; margin-bottom:12px; display:none;"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="btnCancelLogin">Annuler</button>
+      <button class="btn-primary" id="btnSubmitLogin">Se connecter</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, deleteDoc, doc,
+    updateDoc, onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import {
+    getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBDc-qpzFRftH2ZuiMo5VHOh14UX58ezfk",
+    authDomain: "gestion-remplacants-30db5.firebaseapp.com",
+    projectId: "gestion-remplacants-30db5",
+    storageBucket: "gestion-remplacants-30db5.firebasestorage.app",
+    messagingSenderId: "471882706321",
+    appId: "1:471882706321:web:c6df906c01e86fa4cd3e30"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+  const remplacantsCol = collection(db, "remplacants");
+  const TEAM_EMAIL = "equipe@remplacants.local";
+
   const ZONES = [
     { name: "Préparation", color: "#2563eb" },
     { name: "Monobloc",    color: "#7c3aed" },
@@ -337,22 +389,21 @@
     { name: "Emballage",   color: "#16a34a" },
   ];
 
-  const STORAGE_KEY = "remplacants_usine_v1";
   let remplacants = [];
   let activeZoneFilter = "Toutes";
   let editingId = null;
 
-  function loadData(){
-    try{
-      const raw = localStorage.getItem(STORAGE_KEY);
-      remplacants = raw ? JSON.parse(raw) : [];
-    }catch(e){
-      remplacants = [];
-    }
-  }
-  function saveData(){
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(remplacants));
-  }
+  // Écoute en temps réel : dès qu'un responsable ajoute/modifie/supprime,
+  // tout le monde connecté au site voit la mise à jour automatiquement.
+  onSnapshot(remplacantsCol, (snapshot) => {
+    remplacants = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    document.getElementById("connectionStatus").textContent =
+      "Connecté — données partagées en temps réel avec toute l'équipe.";
+    renderAll();
+  }, (error) => {
+    document.getElementById("connectionStatus").textContent =
+      "Erreur de connexion à la base de données : " + error.message;
+  });
 
   function zoneColor(zoneName){
     const z = ZONES.find(z => z.name === zoneName);
@@ -420,7 +471,7 @@
         <td>${escapeHtml(r.poste || "-")}</td>
         <td>${escapeHtml(r.formateur || "-")}</td>
         <td>${r.date}</td>
-        <td class="actions-cell">
+        <td class="actions-cell staff-only">
           <button class="btn-edit" data-id="${r.id}" data-action="edit">Modifier</button>
           <button class="btn-danger" data-id="${r.id}" data-action="delete">Supprimer</button>
         </td>
@@ -440,7 +491,7 @@
     renderTable();
   }
 
-  function addRemplacant(){
+  async function addRemplacant(){
     const nom = document.getElementById("inputNom").value.trim();
     const zone = document.getElementById("inputZone").value;
     const poste = document.getElementById("inputPoste").value.trim();
@@ -451,27 +502,31 @@
       return;
     }
 
-    remplacants.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
-      nom, zone, poste, formateur,
-      date: new Date().toLocaleDateString("fr-FR")
-    });
-
-    saveData();
-    document.getElementById("inputNom").value = "";
-    document.getElementById("inputPoste").value = "";
-    document.getElementById("inputFormateur").value = "";
-    document.getElementById("inputNom").focus();
-    renderAll();
+    try{
+      await addDoc(remplacantsCol, {
+        nom, zone, poste, formateur,
+        date: new Date().toLocaleDateString("fr-FR")
+      });
+      document.getElementById("inputNom").value = "";
+      document.getElementById("inputPoste").value = "";
+      document.getElementById("inputFormateur").value = "";
+      document.getElementById("inputNom").focus();
+      // Pas besoin d'appeler renderAll() ici : onSnapshot se déclenche
+      // automatiquement dès que la base est mise à jour.
+    }catch(e){
+      alert("Erreur lors de l'ajout : " + e.message);
+    }
   }
 
-  function deleteRemplacant(id){
+  async function deleteRemplacant(id){
     const person = remplacants.find(r => r.id === id);
     if(!person) return;
     if(confirm(`Supprimer ${person.nom} (${person.zone}) ?`)){
-      remplacants = remplacants.filter(r => r.id !== id);
-      saveData();
-      renderAll();
+      try{
+        await deleteDoc(doc(db, "remplacants", id));
+      }catch(e){
+        alert("Erreur lors de la suppression : " + e.message);
+      }
     }
   }
 
@@ -491,7 +546,7 @@
     document.getElementById("editOverlay").classList.remove("open");
   }
 
-  function saveEdit(){
+  async function saveEdit(){
     const person = remplacants.find(r => r.id === editingId);
     if(!person) return;
     const nom = document.getElementById("editNom").value.trim();
@@ -499,13 +554,17 @@
       alert("Le nom ne peut pas être vide.");
       return;
     }
-    person.nom = nom;
-    person.zone = document.getElementById("editZone").value;
-    person.poste = document.getElementById("editPoste").value.trim();
-    person.formateur = document.getElementById("editFormateur").value.trim();
-    saveData();
-    closeEdit();
-    renderAll();
+    try{
+      await updateDoc(doc(db, "remplacants", editingId), {
+        nom,
+        zone: document.getElementById("editZone").value,
+        poste: document.getElementById("editPoste").value.trim(),
+        formateur: document.getElementById("editFormateur").value.trim()
+      });
+      closeEdit();
+    }catch(e){
+      alert("Erreur lors de la modification : " + e.message);
+    }
   }
 
   document.getElementById("tableBody").addEventListener("click", (e)=>{
@@ -528,8 +587,53 @@
 
   fillZoneSelect(document.getElementById("inputZone"));
   fillZoneSelect(document.getElementById("editZone"));
-  loadData();
   renderAll();
+
+  // --- Authentification équipe ---
+  function openLogin(){
+    document.getElementById("loginError").style.display = "none";
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("loginOverlay").classList.add("open");
+  }
+  function closeLogin(){
+    document.getElementById("loginOverlay").classList.remove("open");
+  }
+
+  async function submitLogin(){
+    const password = document.getElementById("loginPassword").value;
+    const errorBox = document.getElementById("loginError");
+    if(!password){
+      errorBox.textContent = "Merci de saisir le mot de passe.";
+      errorBox.style.display = "block";
+      return;
+    }
+    try{
+      await signInWithEmailAndPassword(auth, TEAM_EMAIL, password);
+      closeLogin();
+    }catch(e){
+      errorBox.textContent = "Mot de passe incorrect.";
+      errorBox.style.display = "block";
+    }
+  }
+
+  document.getElementById("btnLogin").addEventListener("click", openLogin);
+  document.getElementById("btnCancelLogin").addEventListener("click", closeLogin);
+  document.getElementById("btnSubmitLogin").addEventListener("click", submitLogin);
+  document.getElementById("loginPassword").addEventListener("keydown", e=>{ if(e.key==="Enter") submitLogin(); });
+  document.getElementById("loginOverlay").addEventListener("click", (e)=>{
+    if(e.target.id === "loginOverlay") closeLogin();
+  });
+  document.getElementById("btnLogout").addEventListener("click", () => signOut(auth));
+
+  onAuthStateChanged(auth, (user) => {
+    const isLoggedIn = !!user;
+    document.body.classList.toggle("logged-in", isLoggedIn);
+    document.getElementById("btnLogin").style.display = isLoggedIn ? "none" : "inline-block";
+    document.getElementById("btnLogout").style.display = isLoggedIn ? "inline-block" : "none";
+    document.getElementById("addCard").style.display = isLoggedIn ? "block" : "none";
+    document.getElementById("readOnlyNotice").style.display = isLoggedIn ? "none" : "block";
+    document.getElementById("loggedInLabel").textContent = isLoggedIn ? "équipe" : "";
+  });
 </script>
 
 </body>
