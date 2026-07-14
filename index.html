@@ -197,6 +197,63 @@
   }
   .status-valide{ background:#dcf5e8; color:var(--ok); }
   .status-formation{ background:#fdecd7; color:var(--accent-dark); }
+
+  .chart-row{
+    display:grid;
+    grid-template-columns:140px 1fr 60px;
+    align-items:center;
+    gap:12px;
+    margin-bottom:10px;
+  }
+  .chart-name{
+    font-size:.85rem;
+    font-weight:600;
+    color:var(--ink);
+    text-align:right;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .chart-bar-track{
+    background:#eef0ee;
+    border-radius:6px;
+    height:22px;
+    overflow:hidden;
+    display:flex;
+  }
+  .chart-bar-valide{
+    background:var(--ok);
+    height:100%;
+    transition:width .3s ease;
+  }
+  .chart-bar-formation{
+    background:var(--accent);
+    height:100%;
+    transition:width .3s ease;
+  }
+  .chart-total{
+    font-size:.82rem;
+    font-weight:600;
+    color:var(--ink-soft);
+  }
+  .chart-legend{
+    display:flex;
+    gap:18px;
+    font-size:.78rem;
+    color:var(--ink-soft);
+    margin-bottom:16px;
+  }
+  .chart-legend span{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .legend-dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    display:inline-block;
+  }
   .empty-state{
     text-align:center;
     padding:40px 20px;
@@ -299,6 +356,7 @@
 
   <div class="card staff-only" id="trainerCard" style="display:none;">
     <h2>Suivi par formateur</h2>
+    <div id="trainerChart" style="margin-bottom:22px;"></div>
     <div style="overflow-x:auto;">
       <table>
         <thead>
@@ -537,6 +595,7 @@
   function renderTrainerSummary(){
     const card = document.getElementById("trainerCard");
     const tbody = document.getElementById("trainerTableBody");
+    const chartEl = document.getElementById("trainerChart");
 
     // Regrouper par nom de formateur (ignorer les lignes sans formateur renseigné)
     const byTrainer = {};
@@ -556,6 +615,29 @@
       return;
     }
     card.style.display = "block";
+
+    const maxTotal = Math.max(...trainerNames.map(n => byTrainer[n].total), 1);
+
+    chartEl.innerHTML = `
+      <div class="chart-legend">
+        <span><span class="legend-dot" style="background:var(--ok)"></span>Validés</span>
+        <span><span class="legend-dot" style="background:var(--accent)"></span>En formation</span>
+      </div>
+    ` + trainerNames.map(name=>{
+      const s = byTrainer[name];
+      const validePct = (s.valides / maxTotal) * 100;
+      const formationPct = (s.enFormation / maxTotal) * 100;
+      return `
+        <div class="chart-row">
+          <div class="chart-name">${escapeHtml(name)}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-valide" style="width:${validePct}%"></div>
+            <div class="chart-bar-formation" style="width:${formationPct}%"></div>
+          </div>
+          <div class="chart-total">${s.total}</div>
+        </div>
+      `;
+    }).join("");
 
     tbody.innerHTML = "";
     trainerNames.forEach(name=>{
