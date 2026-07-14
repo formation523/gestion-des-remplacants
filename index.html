@@ -69,6 +69,7 @@
   .zone-chip.active{outline:2px solid var(--zc,#999); outline-offset:-2px;}
   .zone-chip .zname{font-weight:600; font-size:.92rem;}
   .zone-chip .zcount{font-size:1.5rem; font-weight:700; color:var(--zc,#333); margin-top:2px;}
+  .zone-chip .zsub{font-size:.72rem; color:var(--accent-dark); font-weight:600; margin-top:2px;}
 
   .card{
     background:var(--card);
@@ -187,6 +188,15 @@
     color:#fff;
     background:var(--zc,#999);
   }
+  .status-badge{
+    display:inline-block;
+    padding:3px 10px;
+    border-radius:20px;
+    font-size:.76rem;
+    font-weight:600;
+  }
+  .status-valide{ background:#dcf5e8; color:var(--ok); }
+  .status-formation{ background:#fdecd7; color:var(--accent-dark); }
   .empty-state{
     text-align:center;
     padding:40px 20px;
@@ -275,8 +285,32 @@
         <input type="text" id="inputFormateur" placeholder="Nom du formateur">
       </div>
       <div>
+        <label for="inputStatut">Statut</label>
+        <select id="inputStatut">
+          <option value="Validé">Validé (opérationnel)</option>
+          <option value="En formation">En formation (pas encore validé)</option>
+        </select>
+      </div>
+      <div>
         <button class="btn-primary" id="btnAdd" style="width:100%;">Ajouter</button>
       </div>
+    </div>
+  </div>
+
+  <div class="card staff-only" id="trainerCard" style="display:none;">
+    <h2>Suivi par formateur</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Formateur</th>
+            <th>Total remplaçants formés</th>
+            <th>Validés</th>
+            <th>En formation</th>
+          </tr>
+        </thead>
+        <tbody id="trainerTableBody"></tbody>
+      </table>
     </div>
   </div>
 
@@ -293,6 +327,7 @@
             <th>Remplaçant</th>
             <th>Poste</th>
             <th>Formateur</th>
+            <th>Statut</th>
             <th>Date d'ajout</th>
             <th>Action</th>
           </tr>
@@ -328,6 +363,13 @@
       <div>
         <label for="editFormateur">Formateur</label>
         <input type="text" id="editFormateur">
+      </div>
+      <div>
+        <label for="editStatut">Statut</label>
+        <select id="editStatut">
+          <option value="Validé">Validé (opérationnel)</option>
+          <option value="En formation">En formation (pas encore validé)</option>
+        </select>
       </div>
     </div>
     <div class="modal-actions">
@@ -424,19 +466,24 @@
     const container = document.getElementById("zoneSummary");
     container.innerHTML = "";
 
+    const totalEnFormation = remplacants.filter(r => r.statut === "En formation").length;
     const allChip = document.createElement("div");
     allChip.className = "zone-chip" + (activeZoneFilter === "Toutes" ? " active" : "");
     allChip.style.setProperty("--zc", "#374151");
-    allChip.innerHTML = `<div class="zname">Toutes les zones</div><div class="zcount">${remplacants.length}</div>`;
+    allChip.innerHTML = `<div class="zname">Toutes les zones</div><div class="zcount">${remplacants.length}</div>` +
+      (totalEnFormation > 0 ? `<div class="zsub">${totalEnFormation} en formation</div>` : "");
     allChip.onclick = () => { activeZoneFilter = "Toutes"; renderAll(); };
     container.appendChild(allChip);
 
     ZONES.forEach(z=>{
-      const count = remplacants.filter(r => r.zone === z.name).length;
+      const zoneList = remplacants.filter(r => r.zone === z.name);
+      const count = zoneList.length;
+      const enFormation = zoneList.filter(r => r.statut === "En formation").length;
       const chip = document.createElement("div");
       chip.className = "zone-chip" + (activeZoneFilter === z.name ? " active" : "");
       chip.style.setProperty("--zc", z.color);
-      chip.innerHTML = `<div class="zname">${z.name}</div><div class="zcount">${count}</div>`;
+      chip.innerHTML = `<div class="zname">${z.name}</div><div class="zcount">${count}</div>` +
+        (enFormation > 0 ? `<div class="zsub">${enFormation} en formation</div>` : "");
       chip.onclick = () => { activeZoneFilter = z.name; renderAll(); };
       container.appendChild(chip);
     });
@@ -470,6 +517,7 @@
         <td>${escapeHtml(r.nom)}</td>
         <td>${escapeHtml(r.poste || "-")}</td>
         <td>${escapeHtml(r.formateur || "-")}</td>
+        <td><span class="status-badge ${r.statut === "En formation" ? "status-formation" : "status-valide"}">${escapeHtml(r.statut || "Validé")}</span></td>
         <td>${r.date}</td>
         <td class="actions-cell staff-only">
           <button class="btn-edit" data-id="${r.id}" data-action="edit">Modifier</button>
@@ -486,8 +534,46 @@
     return div.innerHTML;
   }
 
+  function renderTrainerSummary(){
+    const card = document.getElementById("trainerCard");
+    const tbody = document.getElementById("trainerTableBody");
+
+    // Regrouper par nom de formateur (ignorer les lignes sans formateur renseigné)
+    const byTrainer = {};
+    remplacants.forEach(r=>{
+      const trainer = (r.formateur || "").trim();
+      if(!trainer) return;
+      if(!byTrainer[trainer]) byTrainer[trainer] = { total:0, valides:0, enFormation:0 };
+      byTrainer[trainer].total++;
+      if(r.statut === "En formation") byTrainer[trainer].enFormation++;
+      else byTrainer[trainer].valides++;
+    });
+
+    const trainerNames = Object.keys(byTrainer).sort((a,b)=>a.localeCompare(b));
+
+    if(trainerNames.length === 0){
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "block";
+
+    tbody.innerHTML = "";
+    trainerNames.forEach(name=>{
+      const stats = byTrainer[name];
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(name)}</td>
+        <td>${stats.total}</td>
+        <td><span class="status-badge status-valide">${stats.valides}</span></td>
+        <td>${stats.enFormation > 0 ? `<span class="status-badge status-formation">${stats.enFormation}</span>` : "0"}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
   function renderAll(){
     renderZoneSummary();
+    renderTrainerSummary();
     renderTable();
   }
 
@@ -496,6 +582,7 @@
     const zone = document.getElementById("inputZone").value;
     const poste = document.getElementById("inputPoste").value.trim();
     const formateur = document.getElementById("inputFormateur").value.trim();
+    const statut = document.getElementById("inputStatut").value;
 
     if(!nom){
       alert("Merci de saisir le nom du remplaçant.");
@@ -504,12 +591,13 @@
 
     try{
       await addDoc(remplacantsCol, {
-        nom, zone, poste, formateur,
+        nom, zone, poste, formateur, statut,
         date: new Date().toLocaleDateString("fr-FR")
       });
       document.getElementById("inputNom").value = "";
       document.getElementById("inputPoste").value = "";
       document.getElementById("inputFormateur").value = "";
+      document.getElementById("inputStatut").value = "Validé";
       document.getElementById("inputNom").focus();
       // Pas besoin d'appeler renderAll() ici : onSnapshot se déclenche
       // automatiquement dès que la base est mise à jour.
@@ -538,6 +626,7 @@
     document.getElementById("editZone").value = person.zone;
     document.getElementById("editPoste").value = person.poste || "";
     document.getElementById("editFormateur").value = person.formateur || "";
+    document.getElementById("editStatut").value = person.statut || "Validé";
     document.getElementById("editOverlay").classList.add("open");
   }
 
@@ -559,7 +648,8 @@
         nom,
         zone: document.getElementById("editZone").value,
         poste: document.getElementById("editPoste").value.trim(),
-        formateur: document.getElementById("editFormateur").value.trim()
+        formateur: document.getElementById("editFormateur").value.trim(),
+        statut: document.getElementById("editStatut").value
       });
       closeEdit();
     }catch(e){
