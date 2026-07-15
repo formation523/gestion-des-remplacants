@@ -16,6 +16,7 @@
     --accent-dark:#b8630f;
     --ok:#1f8a5f;
     --danger:#c0392b;
+    --poste:#2563eb;
   }
   *{box-sizing:border-box;}
   body{
@@ -35,21 +36,10 @@
     gap:12px;
     border-bottom:4px solid var(--accent);
   }
-  header h1{
-    margin:0;
-    font-size:1.4rem;
-    letter-spacing:.3px;
-  }
-  header .subtitle{
-    color:#c7ccd6;
-    font-size:.85rem;
-    margin-top:4px;
-  }
-  main{
-    max-width:1180px;
-    margin:0 auto;
-    padding:24px 20px 60px;
-  }
+  header h1{margin:0; font-size:1.4rem; letter-spacing:.3px;}
+  header .subtitle{color:#c7ccd6; font-size:.85rem; margin-top:4px;}
+  main{max-width:1180px; margin:0 auto; padding:24px 20px 60px;}
+
   .zone-summary{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
@@ -78,14 +68,7 @@
     padding:20px 22px;
     margin-bottom:22px;
   }
-  .card h2{
-    margin:0 0 16px;
-    font-size:1.05rem;
-    color:var(--ink);
-    display:flex;
-    align-items:center;
-    gap:8px;
-  }
+  .card h2{margin:0 0 16px; font-size:1.05rem; color:var(--ink); display:flex; align-items:center; gap:8px;}
   .form-grid{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
@@ -110,59 +93,21 @@
     background:#fbfbfa;
     color:var(--ink);
   }
-  input:focus, select:focus{
-    outline:none;
-    border-color:var(--accent);
-    background:#fff;
-  }
-  button{
-    cursor:pointer;
-    border:none;
-    border-radius:6px;
-    font-weight:600;
-    font-size:.9rem;
-    padding:10px 18px;
-  }
-  .btn-primary{
-    background:var(--accent);
-    color:#fff;
-  }
+  input:focus, select:focus{outline:none; border-color:var(--accent); background:#fff;}
+  button{cursor:pointer; border:none; border-radius:6px; font-weight:600; font-size:.9rem; padding:10px 18px;}
+  .btn-primary{background:var(--accent); color:#fff;}
   .btn-primary:hover{background:var(--accent-dark);}
-  .btn-secondary{
-    background:#eceeec;
-    color:var(--ink);
-  }
+  .btn-secondary{background:#eceeec; color:var(--ink);}
   .btn-secondary:hover{background:#dfe1de;}
-  .btn-danger{
-    background:transparent;
-    color:var(--danger);
-    padding:6px 10px;
-    font-size:.8rem;
-  }
+  .btn-danger{background:transparent; color:var(--danger); padding:6px 10px; font-size:.8rem;}
   .btn-danger:hover{background:#fbeceb;}
-  .btn-edit{
-    background:transparent;
-    color:var(--ink-soft);
-    padding:6px 10px;
-    font-size:.8rem;
-  }
+  .btn-edit{background:transparent; color:var(--ink-soft); padding:6px 10px; font-size:.8rem;}
   .btn-edit:hover{background:#eef0ee;}
 
-  .toolbar{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:12px;
-    margin-bottom:14px;
-  }
+  .toolbar{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;}
   .search-box{max-width:280px;}
 
-  table{
-    width:100%;
-    border-collapse:collapse;
-    font-size:.88rem;
-  }
+  table{width:100%; border-collapse:collapse; font-size:.88rem;}
   thead th{
     text-align:left;
     padding:10px 12px;
@@ -173,11 +118,7 @@
     letter-spacing:.4px;
     color:var(--ink-soft);
   }
-  tbody td{
-    padding:11px 12px;
-    border-bottom:1px solid var(--line);
-    vertical-align:middle;
-  }
+  tbody td{padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:middle;}
   tbody tr:hover{background:#fafaf8;}
   .zone-tag{
     display:inline-block;
@@ -188,97 +129,52 @@
     color:#fff;
     background:var(--zc,#999);
   }
-  .status-badge{
-    display:inline-block;
-    padding:3px 10px;
-    border-radius:20px;
-    font-size:.76rem;
-    font-weight:600;
-  }
-  .status-valide{ background:#dcf5e8; color:var(--ok); }
+  .status-badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:.76rem; font-weight:600; white-space:nowrap;}
   .status-formation{ background:#fdecd7; color:var(--accent-dark); }
+  .status-valide{ background:#dcf5e8; color:var(--ok); }
+  .status-poste{ background:#dbeafe; color:var(--poste); }
 
-  .chart-row{
+  .progress-cell{font-size:.76rem; color:var(--ink-soft); line-height:1.6; white-space:nowrap;}
+  .progress-cell b{color:var(--ink); font-weight:600;}
+  .progress-cell .pc-empty{color:#c6c9c4;}
+
+  .trainer-stats{
     display:grid;
-    grid-template-columns:140px 1fr 60px;
-    align-items:center;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
     gap:12px;
-    margin-bottom:10px;
+    margin-bottom:24px;
   }
-  .chart-name{
-    font-size:.85rem;
-    font-weight:600;
-    color:var(--ink);
-    text-align:right;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
+  .trainer-stat-card{background:#f7f7f5; border:1px solid var(--line); border-radius:8px; padding:14px 16px;}
+  .trainer-stat-card .tsc-label{font-size:.72rem; text-transform:uppercase; letter-spacing:.4px; color:var(--ink-soft); font-weight:600;}
+  .trainer-stat-card .tsc-value{font-size:1.6rem; font-weight:700; margin-top:4px;}
+  .tsc-formation .tsc-value{ color:var(--accent-dark); }
+  .tsc-valide .tsc-value{ color:var(--ok); }
+  .tsc-poste .tsc-value{ color:var(--poste); }
+
+  .chart-row{display:flex; align-items:center; gap:16px; margin-bottom:16px;}
+  .chart-name-col{width:170px; flex-shrink:0;}
+  .chart-name{font-size:.86rem; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .chart-meta{font-size:.72rem; color:var(--ink-soft); margin-top:2px;}
   .chart-bar-track{
-    background:#eef0ee;
-    border-radius:6px;
-    height:22px;
-    overflow:hidden;
-    display:flex;
+    flex:1; background:#eef0ee; border-radius:20px; height:26px; overflow:hidden; display:flex;
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.04);
   }
-  .chart-bar-valide{
-    background:var(--ok);
-    height:100%;
-    transition:width .3s ease;
-  }
-  .chart-bar-formation{
-    background:var(--accent);
-    height:100%;
-    transition:width .3s ease;
-  }
-  .chart-total{
-    font-size:.82rem;
-    font-weight:600;
-    color:var(--ink-soft);
-  }
-  .chart-legend{
-    display:flex;
-    gap:18px;
-    font-size:.78rem;
-    color:var(--ink-soft);
-    margin-bottom:16px;
-  }
-  .chart-legend span{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-  }
-  .legend-dot{
-    width:10px;
-    height:10px;
-    border-radius:50%;
-    display:inline-block;
-  }
-  .empty-state{
-    text-align:center;
-    padding:40px 20px;
-    color:var(--ink-soft);
-  }
+  .chart-bar-formation{ background:linear-gradient(180deg,#f0983a,var(--accent-dark)); height:100%; transition:width .4s ease; }
+  .chart-bar-valide{ background:linear-gradient(180deg,#22a06b,var(--ok)); height:100%; transition:width .4s ease; }
+  .chart-bar-poste{ background:linear-gradient(180deg,#3b82f6,var(--poste)); height:100%; transition:width .4s ease; }
+  .chart-total{width:34px; flex-shrink:0; font-size:.86rem; font-weight:700; color:var(--ink); text-align:right;}
+  .chart-legend{display:flex; gap:18px; flex-wrap:wrap; font-size:.78rem; color:var(--ink-soft); margin-bottom:18px;}
+  .chart-legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend-dot{width:10px; height:10px; border-radius:50%; display:inline-block;}
+  .empty-state{text-align:center; padding:40px 20px; color:var(--ink-soft);}
   .actions-cell{white-space:nowrap;}
 
   .modal-overlay{
-    display:none;
-    position:fixed;
-    inset:0;
-    background:rgba(20,22,26,.55);
-    align-items:center;
-    justify-content:center;
-    z-index:100;
-    padding:20px;
+    display:none; position:fixed; inset:0; background:rgba(20,22,26,.55);
+    align-items:center; justify-content:center; z-index:100; padding:20px;
   }
   .modal-overlay.open{display:flex;}
-  .modal{
-    background:#fff;
-    border-radius:10px;
-    padding:24px 26px;
-    width:100%;
-    max-width:440px;
-  }
+  .modal{background:#fff; border-radius:10px; padding:24px 26px; width:100%; max-width:440px;}
   .modal h3{margin:0 0 16px;}
   .modal .form-grid{grid-template-columns:1fr; margin-bottom:16px;}
   .modal-actions{display:flex; justify-content:flex-end; gap:10px;}
@@ -286,12 +182,7 @@
   body.logged-in .staff-only{ display:revert; }
   body:not(.logged-in) .staff-only{ display:none !important; }
 
-  footer{
-    text-align:center;
-    color:var(--ink-soft);
-    font-size:.78rem;
-    padding:20px;
-  }
+  footer{text-align:center; color:var(--ink-soft); font-size:.78rem; padding:20px;}
 
   @media (max-width:640px){
     header{padding:16px 18px;}
@@ -344,9 +235,16 @@
       <div>
         <label for="inputStatut">Statut</label>
         <select id="inputStatut">
-          <option value="Validé">Validé (opérationnel)</option>
-          <option value="En formation">En formation (pas encore validé)</option>
+          <option value="Formation-1">En formation — Niveau 1</option>
+          <option value="Formation-2">En formation — Niveau 2</option>
+          <option value="Formation-3">En formation — Niveau 3</option>
+          <option value="Valide">Validé (peut remplacer)</option>
+          <option value="Poste">Occupe le poste (n'est plus remplaçant)</option>
         </select>
+      </div>
+      <div>
+        <label for="inputStatutDate">Date de ce statut</label>
+        <input type="date" id="inputStatutDate">
       </div>
       <div>
         <button class="btn-primary" id="btnAdd" style="width:100%;">Ajouter</button>
@@ -362,9 +260,10 @@
         <thead>
           <tr>
             <th>Formateur</th>
-            <th>Total remplaçants formés</th>
-            <th>Validés</th>
+            <th>Total suivis</th>
             <th>En formation</th>
+            <th>Validés</th>
+            <th>Poste occupé</th>
           </tr>
         </thead>
         <tbody id="trainerTableBody"></tbody>
@@ -386,7 +285,7 @@
             <th>Poste</th>
             <th>Formateur</th>
             <th>Statut</th>
-            <th>Date d'ajout</th>
+            <th>Progression (dates)</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -425,10 +324,21 @@
       <div>
         <label for="editStatut">Statut</label>
         <select id="editStatut">
-          <option value="Validé">Validé (opérationnel)</option>
-          <option value="En formation">En formation (pas encore validé)</option>
+          <option value="Formation-1">En formation — Niveau 1</option>
+          <option value="Formation-2">En formation — Niveau 2</option>
+          <option value="Formation-3">En formation — Niveau 3</option>
+          <option value="Valide">Validé (peut remplacer)</option>
+          <option value="Poste">Occupe le poste (n'est plus remplaçant)</option>
         </select>
       </div>
+      <div>
+        <label for="editStatutDate">Date de ce statut</label>
+        <input type="date" id="editStatutDate">
+      </div>
+    </div>
+    <div style="font-size:.78rem; color:var(--ink-soft); margin:-8px 0 16px;">
+      Historique des dates déjà enregistrées :
+      <span id="editHistorySummary"></span>
     </div>
     <div class="modal-actions">
       <button class="btn-secondary" id="btnCancelEdit">Annuler</button>
@@ -489,9 +399,67 @@
     { name: "Emballage",   color: "#16a34a" },
   ];
 
+  // Libellés d'affichage pour chaque valeur de statut
+  const STATUT_LABELS = {
+    "Formation-1": "En formation — Niveau 1",
+    "Formation-2": "En formation — Niveau 2",
+    "Formation-3": "En formation — Niveau 3",
+    "Valide": "Validé (remplaçant)",
+    "Poste": "Occupe le poste"
+  };
+
+  function statutBadgeClass(statut){
+    if(statut === "Valide") return "status-valide";
+    if(statut === "Poste") return "status-poste";
+    return "status-formation"; // Formation-1/2/3
+  }
+
+  function statutLabel(statut){
+    return STATUT_LABELS[statut] || STATUT_LABELS["Formation-1"];
+  }
+
+  // Chaque statut correspond à un champ de date dédié, pour garder
+  // l'historique des dates de passage à chaque niveau même si la
+  // personne progresse ensuite vers le niveau suivant.
+  const STATUT_DATE_FIELD = {
+    "Formation-1": "dateNiveau1",
+    "Formation-2": "dateNiveau2",
+    "Formation-3": "dateNiveau3",
+    "Valide": "dateValide",
+    "Poste": "datePoste"
+  };
+
+  function formatDateFr(iso){
+    if(!iso) return "";
+    const [y,m,d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  function todayIso(){
+    return new Date().toISOString().slice(0,10);
+  }
+
+  // Construit le texte compact "N1: .. · N2: .. · N3: .. · Validé: .. · Poste: .."
+  // en n'affichant que les dates réellement enregistrées.
+  function progressHtml(r){
+    const rows = [
+      ["N1", r.dateNiveau1],
+      ["N2", r.dateNiveau2],
+      ["N3", r.dateNiveau3],
+      ["Validé", r.dateValide],
+      ["Poste", r.datePoste],
+    ];
+    return rows.map(([label, iso])=>{
+      return iso
+        ? `${label}: <b>${formatDateFr(iso)}</b>`
+        : `${label}: <span class="pc-empty">—</span>`;
+    }).join(" · ");
+  }
+
   let remplacants = [];
   let activeZoneFilter = "Toutes";
   let editingId = null;
+  let isLoggedIn = false;
 
   // Écoute en temps réel : dès qu'un responsable ajoute/modifie/supprime,
   // tout le monde connecté au site voit la mise à jour automatiquement.
@@ -520,23 +488,33 @@
     });
   }
 
+  function getVisibleList(){
+    // Le grand public (non connecté) ne voit que les remplaçants VALIDÉS
+    // (peuvent occuper le poste en cas d'absence).
+    // Ceux "en formation" (N1/N2/N3) et ceux qui "occupent déjà le poste"
+    // (ne sont plus remplaçants disponibles) restent masqués au public.
+    // L'équipe connectée voit tout, pour assurer le suivi complet.
+    return isLoggedIn ? remplacants : remplacants.filter(r => r.statut === "Valide");
+  }
+
   function renderZoneSummary(){
     const container = document.getElementById("zoneSummary");
     container.innerHTML = "";
+    const visible = getVisibleList();
 
-    const totalEnFormation = remplacants.filter(r => r.statut === "En formation").length;
+    const totalEnFormation = isLoggedIn ? remplacants.filter(r => (r.statut||"").startsWith("Formation")).length : 0;
     const allChip = document.createElement("div");
     allChip.className = "zone-chip" + (activeZoneFilter === "Toutes" ? " active" : "");
     allChip.style.setProperty("--zc", "#374151");
-    allChip.innerHTML = `<div class="zname">Toutes les zones</div><div class="zcount">${remplacants.length}</div>` +
+    allChip.innerHTML = `<div class="zname">Toutes les zones</div><div class="zcount">${visible.length}</div>` +
       (totalEnFormation > 0 ? `<div class="zsub">${totalEnFormation} en formation</div>` : "");
     allChip.onclick = () => { activeZoneFilter = "Toutes"; renderAll(); };
     container.appendChild(allChip);
 
     ZONES.forEach(z=>{
-      const zoneList = remplacants.filter(r => r.zone === z.name);
+      const zoneList = visible.filter(r => r.zone === z.name);
       const count = zoneList.length;
-      const enFormation = zoneList.filter(r => r.statut === "En formation").length;
+      const enFormation = isLoggedIn ? zoneList.filter(r => (r.statut||"").startsWith("Formation")).length : 0;
       const chip = document.createElement("div");
       chip.className = "zone-chip" + (activeZoneFilter === z.name ? " active" : "");
       chip.style.setProperty("--zc", z.color);
@@ -552,7 +530,7 @@
     const emptyState = document.getElementById("emptyState");
     const searchTerm = document.getElementById("searchBox").value.trim().toLowerCase();
 
-    let list = remplacants.slice();
+    let list = getVisibleList();
     if(activeZoneFilter !== "Toutes"){
       list = list.filter(r => r.zone === activeZoneFilter);
     }
@@ -575,8 +553,8 @@
         <td>${escapeHtml(r.nom)}</td>
         <td>${escapeHtml(r.poste || "-")}</td>
         <td>${escapeHtml(r.formateur || "-")}</td>
-        <td><span class="status-badge ${r.statut === "En formation" ? "status-formation" : "status-valide"}">${escapeHtml(r.statut || "Validé")}</span></td>
-        <td>${r.date}</td>
+        <td><span class="status-badge ${statutBadgeClass(r.statut)}">${statutLabel(r.statut)}</span></td>
+        <td class="progress-cell">${progressHtml(r)}</td>
         <td class="actions-cell staff-only">
           <button class="btn-edit" data-id="${r.id}" data-action="edit">Modifier</button>
           <button class="btn-danger" data-id="${r.id}" data-action="delete">Supprimer</button>
@@ -602,10 +580,11 @@
     remplacants.forEach(r=>{
       const trainer = (r.formateur || "").trim();
       if(!trainer) return;
-      if(!byTrainer[trainer]) byTrainer[trainer] = { total:0, valides:0, enFormation:0 };
+      if(!byTrainer[trainer]) byTrainer[trainer] = { total:0, formation:0, valides:0, poste:0 };
       byTrainer[trainer].total++;
-      if(r.statut === "En formation") byTrainer[trainer].enFormation++;
-      else byTrainer[trainer].valides++;
+      if(r.statut === "Poste") byTrainer[trainer].poste++;
+      else if(r.statut === "Valide") byTrainer[trainer].valides++;
+      else byTrainer[trainer].formation++;
     });
 
     const trainerNames = Object.keys(byTrainer).sort((a,b)=>a.localeCompare(b));
@@ -617,22 +596,52 @@
     card.style.display = "block";
 
     const maxTotal = Math.max(...trainerNames.map(n => byTrainer[n].total), 1);
+    const grandFormation = trainerNames.reduce((sum,n)=>sum + byTrainer[n].formation, 0);
+    const grandValide = trainerNames.reduce((sum,n)=>sum + byTrainer[n].valides, 0);
+    const grandPoste = trainerNames.reduce((sum,n)=>sum + byTrainer[n].poste, 0);
+
+    const sortedNames = trainerNames.slice().sort((a,b)=> byTrainer[b].total - byTrainer[a].total);
 
     chartEl.innerHTML = `
-      <div class="chart-legend">
-        <span><span class="legend-dot" style="background:var(--ok)"></span>Validés</span>
-        <span><span class="legend-dot" style="background:var(--accent)"></span>En formation</span>
+      <div class="trainer-stats">
+        <div class="trainer-stat-card">
+          <div class="tsc-label">Formateurs actifs</div>
+          <div class="tsc-value">${trainerNames.length}</div>
+        </div>
+        <div class="trainer-stat-card tsc-formation">
+          <div class="tsc-label">En formation</div>
+          <div class="tsc-value">${grandFormation}</div>
+        </div>
+        <div class="trainer-stat-card tsc-valide">
+          <div class="tsc-label">Validés</div>
+          <div class="tsc-value">${grandValide}</div>
+        </div>
+        <div class="trainer-stat-card tsc-poste">
+          <div class="tsc-label">Poste occupé</div>
+          <div class="tsc-value">${grandPoste}</div>
+        </div>
       </div>
-    ` + trainerNames.map(name=>{
+      <div class="chart-legend">
+        <span><span class="legend-dot" style="background:var(--accent-dark)"></span>En formation</span>
+        <span><span class="legend-dot" style="background:var(--ok)"></span>Validés</span>
+        <span><span class="legend-dot" style="background:var(--poste)"></span>Poste occupé</span>
+      </div>
+    ` + sortedNames.map(name=>{
       const s = byTrainer[name];
+      const formationPct = (s.formation / maxTotal) * 100;
       const validePct = (s.valides / maxTotal) * 100;
-      const formationPct = (s.enFormation / maxTotal) * 100;
+      const postePct = (s.poste / maxTotal) * 100;
+      const meta = `${s.formation} en formation · ${s.valides} validé${s.valides>1?"s":""} · ${s.poste} poste${s.poste>1?"s":""} occupé${s.poste>1?"s":""}`;
       return `
         <div class="chart-row">
-          <div class="chart-name">${escapeHtml(name)}</div>
+          <div class="chart-name-col">
+            <div class="chart-name">${escapeHtml(name)}</div>
+            <div class="chart-meta">${meta}</div>
+          </div>
           <div class="chart-bar-track">
-            <div class="chart-bar-valide" style="width:${validePct}%"></div>
             <div class="chart-bar-formation" style="width:${formationPct}%"></div>
+            <div class="chart-bar-valide" style="width:${validePct}%"></div>
+            <div class="chart-bar-poste" style="width:${postePct}%"></div>
           </div>
           <div class="chart-total">${s.total}</div>
         </div>
@@ -646,8 +655,9 @@
       tr.innerHTML = `
         <td>${escapeHtml(name)}</td>
         <td>${stats.total}</td>
-        <td><span class="status-badge status-valide">${stats.valides}</span></td>
-        <td>${stats.enFormation > 0 ? `<span class="status-badge status-formation">${stats.enFormation}</span>` : "0"}</td>
+        <td>${stats.formation > 0 ? `<span class="status-badge status-formation">${stats.formation}</span>` : "0"}</td>
+        <td>${stats.valides > 0 ? `<span class="status-badge status-valide">${stats.valides}</span>` : "0"}</td>
+        <td>${stats.poste > 0 ? `<span class="status-badge status-poste">${stats.poste}</span>` : "0"}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -665,21 +675,25 @@
     const poste = document.getElementById("inputPoste").value.trim();
     const formateur = document.getElementById("inputFormateur").value.trim();
     const statut = document.getElementById("inputStatut").value;
+    const statutDate = document.getElementById("inputStatutDate").value || todayIso();
 
     if(!nom){
       alert("Merci de saisir le nom du remplaçant.");
       return;
     }
 
+    const dateField = STATUT_DATE_FIELD[statut];
     try{
       await addDoc(remplacantsCol, {
         nom, zone, poste, formateur, statut,
+        [dateField]: statutDate,
         date: new Date().toLocaleDateString("fr-FR")
       });
       document.getElementById("inputNom").value = "";
       document.getElementById("inputPoste").value = "";
       document.getElementById("inputFormateur").value = "";
-      document.getElementById("inputStatut").value = "Validé";
+      document.getElementById("inputStatut").value = "Formation-1";
+      document.getElementById("inputStatutDate").value = "";
       document.getElementById("inputNom").focus();
       // Pas besoin d'appeler renderAll() ici : onSnapshot se déclenche
       // automatiquement dès que la base est mise à jour.
@@ -708,7 +722,10 @@
     document.getElementById("editZone").value = person.zone;
     document.getElementById("editPoste").value = person.poste || "";
     document.getElementById("editFormateur").value = person.formateur || "";
-    document.getElementById("editStatut").value = person.statut || "Validé";
+    document.getElementById("editStatut").value = person.statut || "Formation-1";
+    const currentField = STATUT_DATE_FIELD[person.statut || "Formation-1"];
+    document.getElementById("editStatutDate").value = person[currentField] || todayIso();
+    document.getElementById("editHistorySummary").innerHTML = progressHtml(person);
     document.getElementById("editOverlay").classList.add("open");
   }
 
@@ -725,13 +742,17 @@
       alert("Le nom ne peut pas être vide.");
       return;
     }
+    const newStatut = document.getElementById("editStatut").value;
+    const newStatutDate = document.getElementById("editStatutDate").value || todayIso();
+    const dateField = STATUT_DATE_FIELD[newStatut];
     try{
       await updateDoc(doc(db, "remplacants", editingId), {
         nom,
         zone: document.getElementById("editZone").value,
         poste: document.getElementById("editPoste").value.trim(),
         formateur: document.getElementById("editFormateur").value.trim(),
-        statut: document.getElementById("editStatut").value
+        statut: newStatut,
+        [dateField]: newStatutDate
       });
       closeEdit();
     }catch(e){
@@ -753,6 +774,12 @@
   document.getElementById("searchBox").addEventListener("input", renderTable);
   document.getElementById("btnCancelEdit").addEventListener("click", closeEdit);
   document.getElementById("btnSaveEdit").addEventListener("click", saveEdit);
+  document.getElementById("editStatut").addEventListener("change", ()=>{
+    const person = remplacants.find(r => r.id === editingId);
+    if(!person) return;
+    const field = STATUT_DATE_FIELD[document.getElementById("editStatut").value];
+    document.getElementById("editStatutDate").value = person[field] || todayIso();
+  });
   document.getElementById("editOverlay").addEventListener("click", (e)=>{
     if(e.target.id === "editOverlay") closeEdit();
   });
@@ -798,13 +825,14 @@
   document.getElementById("btnLogout").addEventListener("click", () => signOut(auth));
 
   onAuthStateChanged(auth, (user) => {
-    const isLoggedIn = !!user;
+    isLoggedIn = !!user;
     document.body.classList.toggle("logged-in", isLoggedIn);
     document.getElementById("btnLogin").style.display = isLoggedIn ? "none" : "inline-block";
     document.getElementById("btnLogout").style.display = isLoggedIn ? "inline-block" : "none";
     document.getElementById("addCard").style.display = isLoggedIn ? "block" : "none";
     document.getElementById("readOnlyNotice").style.display = isLoggedIn ? "none" : "block";
     document.getElementById("loggedInLabel").textContent = isLoggedIn ? "équipe" : "";
+    renderAll();
   });
 </script>
 
