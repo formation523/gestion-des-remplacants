@@ -60,6 +60,18 @@
   .zone-chip .zname{font-weight:600; font-size:.92rem;}
   .zone-chip .zcount{font-size:1.5rem; font-weight:700; color:var(--zc,#333); margin-top:2px;}
   .zone-chip .zsub{font-size:.72rem; color:var(--accent-dark); font-weight:600; margin-top:2px;}
+  .zone-chip .zcomment{font-size:.72rem; color:var(--ink-soft); margin-top:6px; font-style:italic; line-height:1.4;}
+  .zone-chip .zedit-row{margin-top:6px;}
+  .zone-chip .zedit-btn{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    font-size:.7rem;
+    padding:3px 8px;
+    border-radius:5px;
+  }
+  .zone-chip .zedit-btn:hover{background:#f2f3f1;}
+  .zone-chip .zwarn{font-size:.72rem; color:var(--danger); font-weight:600; margin-top:2px;}
 
   .card{
     background:var(--card);
@@ -233,6 +245,10 @@
         <input type="text" id="inputFormateur" placeholder="Nom du formateur">
       </div>
       <div>
+        <label for="inputDateDebut">Date de début</label>
+        <input type="date" id="inputDateDebut">
+      </div>
+      <div>
         <label for="inputStatut">Statut</label>
         <select id="inputStatut">
           <option value="Formation-1">En formation — Niveau 1</option>
@@ -285,7 +301,7 @@
             <th>Poste</th>
             <th>Formateur</th>
             <th>Statut</th>
-            <th>Progression (dates)</th>
+            <th id="progressHeader">Progression (dates)</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -320,6 +336,10 @@
       <div>
         <label for="editFormateur">Formateur</label>
         <input type="text" id="editFormateur">
+      </div>
+      <div>
+        <label for="editDateDebut">Date de début</label>
+        <input type="date" id="editDateDebut">
       </div>
       <div>
         <label for="editStatut">Statut</label>
@@ -368,7 +388,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
     getFirestore, collection, addDoc, deleteDoc, doc,
-    updateDoc, onSnapshot
+    updateDoc, onSnapshot, setDoc
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   import {
     getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -387,6 +407,7 @@
   const db = getFirestore(app);
   const auth = getAuth(app);
   const remplacantsCol = collection(db, "remplacants");
+  const zoneCommentsCol = collection(db, "zoneComments");
   const TEAM_EMAIL = "equipe@remplacants.local";
 
   const ZONES = [
@@ -443,6 +464,7 @@
   // en n'affichant que les dates réellement enregistrées.
   function progressHtml(r){
     const rows = [
+      ["Début", r.dateDebut],
       ["N1", r.dateNiveau1],
       ["N2", r.dateNiveau2],
       ["N3", r.dateNiveau3],
@@ -457,6 +479,7 @@
   }
 
   let remplacants = [];
+  let zoneComments = {};
   let activeZoneFilter = "Toutes";
   let editingId = null;
   let isLoggedIn = false;
@@ -472,6 +495,25 @@
     document.getElementById("connectionStatus").textContent =
       "Erreur de connexion à la base de données : " + error.message;
   });
+
+  // Commentaires libres par zone, écrits par l'équipe (ex: "Aucun candidat identifié,
+  // voir avec le service RH"). Affichés publiquement, modifiables uniquement connecté.
+  onSnapshot(zoneCommentsCol, (snapshot) => {
+    zoneComments = {};
+    snapshot.docs.forEach(d => { zoneComments[d.id] = d.data().comment || ""; });
+    renderAll();
+  });
+
+  async function editZoneComment(zoneName){
+    const current = zoneComments[zoneName] || "";
+    const val = prompt(`Commentaire pour la zone "${zoneName}" (laisser vide pour effacer) :`, current);
+    if(val === null) return;
+    try{
+      await setDoc(doc(db, "zoneComments", zoneName), { comment: val.trim() });
+    }catch(e){
+      alert("Erreur lors de l'enregistrement du commentaire : " + e.message);
+    }
+  }
 
   function zoneColor(zoneName){
     const z = ZONES.find(z => z.name === zoneName);
@@ -502,7 +544,10 @@
     container.innerHTML = "";
     const visible = getVisibleList();
 
-    const totalEnFormation = isLoggedIn ? remplacants.filter(r => (r.statut||"").startsWith("Formation")).length : 0;
+    // Le nombre "en formation" est toujours affiché, même en mode public,
+    // à titre indicatif — mais la liste détaillée des personnes en formation
+    // reste masquée au public (elle n'apparaît que connecté en équipe).
+    const totalEnFormation = remplacants.filter(r => (r.statut||"").startsWith("Formation")).length;
     const allChip = document.createElement("div");
     allChip.className = "zone-chip" + (activeZoneFilter === "Toutes" ? " active" : "");
     allChip.style.setProperty("--zc", "#374151");
@@ -514,13 +559,21 @@
     ZONES.forEach(z=>{
       const zoneList = visible.filter(r => r.zone === z.name);
       const count = zoneList.length;
-      const enFormation = isLoggedIn ? zoneList.filter(r => (r.statut||"").startsWith("Formation")).length : 0;
+      const enFormation = remplacants.filter(r => r.zone === z.name && (r.statut||"").startsWith("Formation")).length;
+      const comment = zoneComments[z.name] || "";
       const chip = document.createElement("div");
       chip.className = "zone-chip" + (activeZoneFilter === z.name ? " active" : "");
       chip.style.setProperty("--zc", z.color);
       chip.innerHTML = `<div class="zname">${z.name}</div><div class="zcount">${count}</div>` +
-        (enFormation > 0 ? `<div class="zsub">${enFormation} en formation</div>` : "");
-      chip.onclick = () => { activeZoneFilter = z.name; renderAll(); };
+        (enFormation > 0 ? `<div class="zsub">${enFormation} en formation</div>` : "") +
+        (comment ? `<div class="zcomment">${escapeHtml(comment)}</div>` : "") +
+        `<div class="zedit-row staff-only"><button class="zedit-btn" type="button" data-zone-comment="${escapeHtml(z.name)}">✎ Commentaire</button></div>`;
+      chip.querySelector(".zname").addEventListener("click", () => { activeZoneFilter = z.name; renderAll(); });
+      chip.querySelector(".zcount").addEventListener("click", () => { activeZoneFilter = z.name; renderAll(); });
+      const editBtn = chip.querySelector("[data-zone-comment]");
+      if(editBtn){
+        editBtn.addEventListener("click", (e) => { e.stopPropagation(); editZoneComment(z.name); });
+      }
       container.appendChild(chip);
     });
   }
@@ -529,6 +582,7 @@
     const tbody = document.getElementById("tableBody");
     const emptyState = document.getElementById("emptyState");
     const searchTerm = document.getElementById("searchBox").value.trim().toLowerCase();
+    document.getElementById("progressHeader").textContent = isLoggedIn ? "Progression (dates)" : "Date";
 
     let list = getVisibleList();
     if(activeZoneFilter !== "Toutes"){
@@ -554,7 +608,7 @@
         <td>${escapeHtml(r.poste || "-")}</td>
         <td>${escapeHtml(r.formateur || "-")}</td>
         <td><span class="status-badge ${statutBadgeClass(r.statut)}">${statutLabel(r.statut)}</span></td>
-        <td class="progress-cell">${progressHtml(r)}</td>
+        <td class="progress-cell">${isLoggedIn ? progressHtml(r) : (r.date || "-")}</td>
         <td class="actions-cell staff-only">
           <button class="btn-edit" data-id="${r.id}" data-action="edit">Modifier</button>
           <button class="btn-danger" data-id="${r.id}" data-action="delete">Supprimer</button>
@@ -674,6 +728,7 @@
     const zone = document.getElementById("inputZone").value;
     const poste = document.getElementById("inputPoste").value.trim();
     const formateur = document.getElementById("inputFormateur").value.trim();
+    const dateDebut = document.getElementById("inputDateDebut").value;
     const statut = document.getElementById("inputStatut").value;
     const statutDate = document.getElementById("inputStatutDate").value || todayIso();
 
@@ -686,12 +741,14 @@
     try{
       await addDoc(remplacantsCol, {
         nom, zone, poste, formateur, statut,
+        dateDebut: dateDebut || "",
         [dateField]: statutDate,
         date: new Date().toLocaleDateString("fr-FR")
       });
       document.getElementById("inputNom").value = "";
       document.getElementById("inputPoste").value = "";
       document.getElementById("inputFormateur").value = "";
+      document.getElementById("inputDateDebut").value = "";
       document.getElementById("inputStatut").value = "Formation-1";
       document.getElementById("inputStatutDate").value = "";
       document.getElementById("inputNom").focus();
@@ -722,6 +779,7 @@
     document.getElementById("editZone").value = person.zone;
     document.getElementById("editPoste").value = person.poste || "";
     document.getElementById("editFormateur").value = person.formateur || "";
+    document.getElementById("editDateDebut").value = person.dateDebut || "";
     document.getElementById("editStatut").value = person.statut || "Formation-1";
     const currentField = STATUT_DATE_FIELD[person.statut || "Formation-1"];
     document.getElementById("editStatutDate").value = person[currentField] || todayIso();
@@ -751,6 +809,7 @@
         zone: document.getElementById("editZone").value,
         poste: document.getElementById("editPoste").value.trim(),
         formateur: document.getElementById("editFormateur").value.trim(),
+        dateDebut: document.getElementById("editDateDebut").value || "",
         statut: newStatut,
         [dateField]: newStatutDate
       });
