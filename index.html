@@ -150,6 +150,21 @@
   .progress-cell b{color:var(--ink); font-weight:600;}
   .progress-cell .pc-empty{color:#c6c9c4;}
 
+  .statut-guide{
+    background:#fbfbfa;
+    border:1px dashed var(--line);
+    border-radius:8px;
+    padding:10px 14px;
+    margin:12px 0 6px;
+    font-size:.8rem;
+    color:var(--ink-soft);
+  }
+  .statut-guide .sg-title{font-weight:700; color:var(--ink); margin-bottom:4px;}
+  .statut-guide ul{margin:4px 0 0; padding-left:18px;}
+  .statut-guide li{margin-bottom:2px;}
+
+  .trainer-guide-list{margin:0; padding-left:20px; font-size:.88rem; line-height:1.8; color:var(--ink);}
+
   .trainer-stats{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
@@ -225,6 +240,19 @@
     Mode consultation — connectez-vous en tant qu'équipe pour ajouter, modifier ou supprimer un remplaçant.
   </div>
 
+  <div class="card staff-only" id="trainerGuideCard" style="display:none;">
+    <h2>📘 Guide du formateur — pour une formation complète et fluide</h2>
+    <ol class="trainer-guide-list">
+      <li>Présenter d'abord la zone, les risques et les EPI avant toute manipulation</li>
+      <li>Montrer le geste (démonstration), puis le faire ensemble, avant de laisser faire seul</li>
+      <li>Rester à proximité au début, s'éloigner progressivement selon les progrès</li>
+      <li>Corriger l'erreur tout de suite, ne pas laisser une mauvaise habitude s'installer</li>
+      <li>Poser des questions régulièrement pour vérifier la compréhension</li>
+      <li>Ne valider un niveau qu'après l'avoir observé sur plusieurs situations réelles</li>
+      <li>Noter la progression et la date dans l'outil dès qu'un niveau est atteint</li>
+    </ol>
+  </div>
+
   <div class="card staff-only" id="addCard" style="display:none;">
     <h2>Ajouter un remplaçant</h2>
     <div class="form-grid">
@@ -262,6 +290,9 @@
         <label for="inputStatutDate">Date de ce statut</label>
         <input type="date" id="inputStatutDate">
       </div>
+    </div>
+    <div class="statut-guide" id="inputStatutGuide"></div>
+    <div class="form-grid" style="margin-top:14px;">
       <div>
         <button class="btn-primary" id="btnAdd" style="width:100%;">Ajouter</button>
       </div>
@@ -356,7 +387,8 @@
         <input type="date" id="editStatutDate">
       </div>
     </div>
-    <div style="font-size:.78rem; color:var(--ink-soft); margin:-8px 0 16px;">
+    <div class="statut-guide" id="editStatutGuide"></div>
+    <div style="font-size:.78rem; color:var(--ink-soft); margin:0 0 16px;">
       Historique des dates déjà enregistrées :
       <span id="editHistorySummary"></span>
     </div>
@@ -437,6 +469,61 @@
 
   function statutLabel(statut){
     return STATUT_LABELS[statut] || STATUT_LABELS["Formation-1"];
+  }
+
+  // Guide indicatif — à titre d'aide pour le responsable qui valide un niveau,
+  // pas une checklist bloquante. Modifiable ici si besoin d'ajuster les critères.
+  const STATUT_GUIDE = {
+    "Formation-1": {
+      title: "Niveau 1 — Bases & Sécurité",
+      points: [
+        "Connaît et applique les règles de sécurité, porte les EPI",
+        "Identifie les éléments principaux du poste/machine",
+        "Suit la procédure de démarrage/arrêt sans aide",
+        "Pose les bonnes questions quand il ne sait pas"
+      ]
+    },
+    "Formation-2": {
+      title: "Niveau 2 — Autonomie technique",
+      points: [
+        "Réalise les tâches courantes sans supervision continue",
+        "Respecte les standards qualité (autocontrôle)",
+        "Réagit correctement à un incident mineur",
+        "Suit les indicateurs clés du poste"
+      ]
+    },
+    "Formation-3": {
+      title: "Niveau 3 — Maîtrise complète / Polyvalence",
+      points: [
+        "Autonomie complète, même en situation dégradée",
+        "Diagnostique et résout des incidents plus complexes",
+        "Respecte sécurité/qualité sans qu'on ait besoin de le rappeler",
+        "Capable de transmettre les bases à un nouveau remplaçant"
+      ]
+    },
+    "Valide": {
+      title: "Validé — Remplaçant opérationnel",
+      points: [
+        "A été observé sur plusieurs situations réelles, pas une seule fois",
+        "Peut occuper le poste de manière autonome en cas d'absence"
+      ]
+    },
+    "Poste": {
+      title: "Occupe le poste",
+      points: [
+        "A accepté d'occuper officiellement ce poste",
+        "N'est donc plus disponible comme remplaçant"
+      ]
+    }
+  };
+
+  function renderStatutGuide(containerId, statut){
+    const el = document.getElementById(containerId);
+    if(!el) return;
+    const g = STATUT_GUIDE[statut] || STATUT_GUIDE["Formation-1"];
+    el.innerHTML = `<div class="sg-title">${g.title} — points repères</div><ul>${
+      g.points.map(p => `<li>${p}</li>`).join("")
+    }</ul>`;
   }
 
   // Chaque statut correspond à un champ de date dédié, pour garder
@@ -608,7 +695,7 @@
         <td>${escapeHtml(r.poste || "-")}</td>
         <td>${escapeHtml(r.formateur || "-")}</td>
         <td><span class="status-badge ${statutBadgeClass(r.statut)}">${statutLabel(r.statut)}</span></td>
-        <td class="progress-cell">${isLoggedIn ? progressHtml(r) : (r.date || "-")}</td>
+        <td class="progress-cell">${isLoggedIn ? progressHtml(r) : (r[STATUT_DATE_FIELD[r.statut]] ? formatDateFr(r[STATUT_DATE_FIELD[r.statut]]) : (r.date || "-"))}</td>
         <td class="actions-cell staff-only">
           <button class="btn-edit" data-id="${r.id}" data-action="edit">Modifier</button>
           <button class="btn-danger" data-id="${r.id}" data-action="delete">Supprimer</button>
@@ -784,6 +871,7 @@
     const currentField = STATUT_DATE_FIELD[person.statut || "Formation-1"];
     document.getElementById("editStatutDate").value = person[currentField] || todayIso();
     document.getElementById("editHistorySummary").innerHTML = progressHtml(person);
+    renderStatutGuide("editStatutGuide", person.statut || "Formation-1");
     document.getElementById("editOverlay").classList.add("open");
   }
 
@@ -838,7 +926,12 @@
     if(!person) return;
     const field = STATUT_DATE_FIELD[document.getElementById("editStatut").value];
     document.getElementById("editStatutDate").value = person[field] || todayIso();
+    renderStatutGuide("editStatutGuide", document.getElementById("editStatut").value);
   });
+  document.getElementById("inputStatut").addEventListener("change", ()=>{
+    renderStatutGuide("inputStatutGuide", document.getElementById("inputStatut").value);
+  });
+  renderStatutGuide("inputStatutGuide", document.getElementById("inputStatut").value);
   document.getElementById("editOverlay").addEventListener("click", (e)=>{
     if(e.target.id === "editOverlay") closeEdit();
   });
